@@ -38,7 +38,8 @@ export const ApartmentEditor = ({ apartment, index, onChange, onDelete }: Props)
           label="Цена за ночь, ₽"
           type="number"
           testId={`${t}-price-input`}
-          value={apartment.pricePerNight}
+          value={apartment.pricePerNight || ""}
+          placeholder="0"
           onChange={(v) => set("pricePerNight", Math.max(0, Number(v) || 0))}
         />
       </div>
