@@ -1,0 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap");
+
+.font-body {
+  font-family: "Onest", sans-serif;
+}
+.font-display {
+  font-family: "Unbounded", sans-serif;
+  letter-spacing: -0.01em;
+}
