@@ -1,0 +1,36 @@
+{
+  "summary": "I tested the frontend of the 5 new templates with Playwright at 1920x1080 and 390x844. Every requested flow passes, there are no JS page errors, and there is no horizontal overflow at 390px. 1) The picker has 6 options (base + 5). Each option sets aria-pressed and shows themed-page-{id}; base shows public-page. 2) Edits to the card title and apartment title survive switching through all 6 templates. 3) The chosen template (premium) and the edits survive a reload. 4) Gallery next/prev works: 1/3 -> 2/3, and prev wraps to 3/3. 5) The price shows as '3 500 ₽ / ночь' (with a non-breaking space) in every template. 6) Amenities typed as 'Wi-Fi, Кухня,Парковка, Сауна' become 4 chips. 7) Photo add, edit and remove update the counter (1/4, then 1/2); with 0 or 1 photo there is no counter or arrows. 8) Contacts: '@TEST_host' -> https://t.me/TEST_host, '+7 (912) 345-67-89' -> https://wa.me/79123456789, 'max.ru/u/test' -> https://max.ru/u/test, phone -> tel:+digits. External links open in a new tab (_blank). An empty field hides its button, and the whole contacts block is hidden when all are empty. 9) Location: the address shows, the iframe uses the openstreetmap.org/export/embed.html bbox+marker URL (a comma decimal '44,5' is accepted), and the 'Открыть на карте' link works. The map is hidden when lat is empty while the address stays. 10) Minimal on the phone preview: the sticky contact bar sits at the bottom of the phone frame and stays in place while scrolling. On desktop the contacts are inline instead. 11) Old saved data (photoUrl string, no templateId/contacts/location) loads, the photo moves into photoUrls[0], the template defaults to base, and the new shape is saved back. Partial data ({title only}), corrupt JSON and an unknown templateId all load without a crash (an unknown templateId falls back to base). 12) The earlier flows still work: add/edit/delete an apartment (confirm dialog), and reset to demo (which also resets the template to base).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "links.ts contactLinks (phone/whatsapp)", "issue": "A Russian number written in the common '8 XXX ...' form becomes a wrong international number. '8 912 345 67 89' -> tel:+89123456789 and wa.me/89123456789. It should normalize a leading 8 (11 digits) to 7, giving +79123456789.", "selector": "[data-testid='themed-contacts-phone'], [data-testid='themed-contacts-whatsapp']", "priority": "MEDIUM"},
+      {"component": "links.ts telegram", "issue": "The regex strips only '@' or 'https://t.me/'. Input like 't.me/name' or 'http://t.me/name' (a bare 't.me/' also fails because the alternation anchors are combined) becomes https://t.me/t.me/name.", "selector": "[data-testid='contact-telegram-input']", "priority": "LOW"},
+      {"component": "ThemedApartmentCard amenities", "issue": "Chips use key={a}, so a duplicate amenity (e.g. 'Wi-Fi, Wi-Fi') causes a React duplicate key warning. Use key={`${a}-${idx}`} or remove duplicates.", "selector": "[data-testid='themed-apartment-{i}-amenities'] li", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Template picker", "issues": ["Cards with a 1-line hint (Уют, Премиум, Минимал) have their swatch and text pushed down and vertically centered compared with cards that have a 2-line hint, so the swatches are not aligned in a row. Add items-start or a flex-col justify-start layout."]},
+      {"screen": "Minimal sticky bar (phone)", "issues": ["It always uses grid-cols-4. With only 2 contacts filled, the buttons take the left half and the right half of the bar is empty. Use a column count equal to the number of links.", "The WhatsApp/Макс/Позвонить ghost buttons in the sticky bar have a very light background on white and are barely visible as buttons."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "MEDIUM: In links.ts, normalize Russian phone numbers for phone and WhatsApp: when there are 11 digits starting with 8, replace the 8 with 7.",
+    "LOW: Make the Telegram username parsing robust: strip /^@/ and /^(https?:\\/\\/)?(t\\.me|telegram\\.me)\\//.",
+    "LOW: Template picker cards: align the content to the top.",
+    "LOW: Minimal sticky bar: set the number of columns from the number of links.",
+    "LOW: Use unique amenity chip keys."
+  ],
+  "critical_code_review_comments": [
+    "useHostCard.normalize spreads DEMO_HOST_CARD first. Old data without an isDemo field becomes isDemo=true and silently gets the demo contacts, location and badge. Better: isDemo: raw.isDemo ?? false for stored data.",
+    "normalize does not check that raw.apartments is an array or that photoUrls is a string array. A non-array value would crash .map. It is low risk but cheap to guard.",
+    "localStorage.setItem still has no try/catch (carried over from iteration 1).",
+    "Splitting amenities with /, ?/ keeps empty entries while typing (cleanList filters them at render). That is OK, but stored amenities can contain '' or ' x'."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100% of requested flows (1 medium link-format bug found outside the asserted cases)"},
+  "seed_data_creation": "None. I used only localStorage in the test browser and cleared it at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Frontend-only app; state is in localStorage key 'bfr-vizitka-prototype-v1'. Use an async dialog handler (async def acc(d): await d.accept()). asyncio is not imported in the browser_automation scope. The sticky bar in Minimal on phone reuses testid 'themed-contacts'. The phone scroll container is '[data-testid=phone-frame] > div'."
+}

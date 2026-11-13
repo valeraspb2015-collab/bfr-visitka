@@ -18,7 +18,11 @@ export const ContactButtons = ({ contacts, theme, compact, testId }: Props) => {
   if (links.length === 0) return null;
 
   return (
-    <div data-testid={testId} className={`grid gap-2 ${compact ? "grid-cols-4" : "grid-cols-2 sm:flex sm:flex-wrap"}`}>
+    <div
+      data-testid={testId}
+      className={`grid gap-2 ${compact ? "" : "grid-cols-2 sm:flex sm:flex-wrap"}`}
+      style={compact ? { gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` } : undefined}
+    >
       {links.map(({ key, label, href }, idx) => {
         const Icon = ICONS[key];
         return (

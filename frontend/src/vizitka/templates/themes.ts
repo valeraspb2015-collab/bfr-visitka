@@ -130,7 +130,7 @@ export const TEMPLATES: TemplateTheme[] = [
       photo: "rounded-2xl",
       chip: "bg-neutral-100 text-neutral-700 rounded-full",
       btn: "bg-neutral-950 text-white hover:bg-neutral-800 rounded-full",
-      btnGhost: "bg-neutral-100 text-neutral-900 hover:bg-neutral-200 rounded-full",
+      btnGhost: "bg-neutral-100 border border-neutral-300 text-neutral-900 hover:bg-neutral-200 rounded-full",
       sectionTitle: "text-sm font-bold uppercase tracking-widest text-neutral-400",
       map: "rounded-2xl",
       stickyBar: "bg-white/90 backdrop-blur border-t border-neutral-200",

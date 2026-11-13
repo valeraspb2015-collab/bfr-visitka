@@ -21,11 +21,11 @@ export const TemplatePicker = ({ value, onChange }: { value: TemplateId; onChang
             data-testid={`template-option-${t.id}`}
             aria-pressed={active}
             onClick={() => onChange(t.id)}
-            className={`relative rounded-xl border p-3 text-left transition-[border-color,box-shadow] ${
+            className={`relative flex flex-col justify-start rounded-xl border p-3 text-left transition-[border-color,box-shadow] ${
               active ? "border-emerald-600 ring-4 ring-emerald-600/10" : "border-stone-200 hover:border-stone-300"
             }`}
           >
-            <div className="mb-3 flex h-10 overflow-hidden rounded-lg border border-stone-200">
+            <div className="mb-3 flex h-10 w-full overflow-hidden rounded-lg border border-stone-200">
               {t.swatches.map((s) => (
                 <span key={s} className="flex-1" style={{ background: s }} />
               ))}

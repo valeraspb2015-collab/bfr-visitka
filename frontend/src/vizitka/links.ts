@@ -1,13 +1,17 @@
 import { Contacts, HostLocation } from "./types";
 
 const digits = (s: string) => s.replace(/\D/g, "");
+const intl = (s: string) => {
+  const d = digits(s);
+  return d.length === 11 && d.startsWith("8") ? `7${d.slice(1)}` : d;
+};
 
 export const contactLinks = (c: Contacts) =>
   [
-    { key: "telegram", label: "Telegram", href: c.telegram ? `https://t.me/${c.telegram.replace(/^@|^https?:\/\/t\.me\//, "")}` : "" },
-    { key: "whatsapp", label: "WhatsApp", href: digits(c.whatsapp) ? `https://wa.me/${digits(c.whatsapp)}` : "" },
+    { key: "telegram", label: "Telegram", href: c.telegram ? `https://t.me/${c.telegram.trim().replace(/^(https?:\/\/)?(t\.me\/)?@?/, "")}` : "" },
+    { key: "whatsapp", label: "WhatsApp", href: intl(c.whatsapp) ? `https://wa.me/${intl(c.whatsapp)}` : "" },
     { key: "max", label: "Макс", href: c.max ? (/^https?:\/\//.test(c.max) ? c.max : `https://${c.max}`) : "" },
-    { key: "phone", label: "Позвонить", href: digits(c.phone) ? `tel:+${digits(c.phone)}` : "" },
+    { key: "phone", label: "Позвонить", href: intl(c.phone) ? `tel:+${intl(c.phone)}` : "" },
   ].filter((l) => l.href) as { key: "telegram" | "whatsapp" | "max" | "phone"; label: string; href: string }[];
 
 const coords = (loc: HostLocation) => {

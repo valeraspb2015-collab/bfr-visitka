@@ -32,8 +32,8 @@ export const ThemedApartmentCard = ({ apartment, index, theme, device }: Props) 
         {apartment.description && <p className={`mt-2 text-sm leading-relaxed ${c.muted}`}>{apartment.description}</p>}
         {amenities.length > 0 && (
           <ul data-testid={`${t}-amenities`} className="mt-4 flex flex-wrap gap-1.5">
-            {amenities.map((a) => (
-              <li key={a} className={`px-2.5 py-1 text-xs ${c.chip}`}>
+            {amenities.map((a, idx) => (
+              <li key={`${a}-${idx}`} className={`px-2.5 py-1 text-xs ${c.chip}`}>
                 {a}
               </li>
             ))}
