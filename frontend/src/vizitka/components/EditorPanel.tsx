@@ -4,6 +4,8 @@ import { HostCard } from "../types";
 import { createEmptyApartment } from "../demoData";
 import { Field } from "./Field";
 import { ApartmentEditor } from "./ApartmentEditor";
+import { TemplatePicker } from "./TemplatePicker";
+import { ContactsEditor, LocationEditor } from "./ContactsLocationEditor";
 
 interface Props {
   card: HostCard;
@@ -16,6 +18,7 @@ export const EditorPanel = ({ card, onChange, onReset }: Props) => {
 
   return (
     <div data-testid="editor-panel" className="mx-auto max-w-3xl space-y-10">
+      <TemplatePicker value={card.templateId} onChange={(id) => set("templateId", id)} />
       <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
         <h2 className="mb-5 font-display text-base font-semibold text-stone-900 md:text-lg">Основное</h2>
         <div className="grid gap-4">
@@ -61,6 +64,9 @@ export const EditorPanel = ({ card, onChange, onReset }: Props) => {
           )}
         </div>
       </section>
+
+      <ContactsEditor value={card.contacts} onChange={(v) => set("contacts", v)} />
+      <LocationEditor value={card.location} onChange={(v) => set("location", v)} />
 
       <button
         data-testid="reset-demo-button"

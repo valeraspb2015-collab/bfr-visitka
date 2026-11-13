@@ -3,12 +3,19 @@ import { Monitor, Smartphone } from "lucide-react";
 import { Device, HostCard } from "../types";
 import { PublicPage } from "./PublicPage";
 import { SegmentedControl } from "./SegmentedControl";
+import { ThemedPage } from "../templates/ThemedPage";
+import { getTemplate } from "../templates/themes";
 
 interface Props {
   card: HostCard;
   device: Device;
   onDeviceChange: (device: Device) => void;
 }
+
+const CardPage = ({ card, device }: { card: HostCard; device: Device }) => {
+  const theme = getTemplate(card.templateId);
+  return theme ? <ThemedPage card={card} theme={theme} device={device} /> : <PublicPage card={card} device={device} />;
+};
 
 export const PreviewPanel = ({ card, device, onDeviceChange }: Props) => (
   <div data-testid="preview-panel">
@@ -28,7 +35,7 @@ export const PreviewPanel = ({ card, device, onDeviceChange }: Props) => (
         className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-stone-900 bg-stone-900 shadow-2xl"
       >
         <div className="h-[720px] overflow-y-auto rounded-[1.8rem] bg-[#f7f6f2]">
-          <PublicPage card={card} device="phone" />
+          <CardPage card={card} device="phone" />
         </div>
       </div>
     ) : (
@@ -41,7 +48,7 @@ export const PreviewPanel = ({ card, device, onDeviceChange }: Props) => (
         </div>
         <div className="overflow-x-auto">
           <div className="min-w-[960px]">
-            <PublicPage card={card} device="desktop" />
+            <CardPage card={card} device="desktop" />
           </div>
         </div>
       </div>

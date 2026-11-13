@@ -34,7 +34,7 @@ export const PublicPage = ({ card, device }: { card: HostCard; device: Device })
             data-testid={`public-apartment-${i}`}
             className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-lg"
           >
-            <ApartmentPhoto url={apt.photoUrl} alt={apt.title} className="aspect-[4/3] w-full" />
+            <ApartmentPhoto url={apt.photoUrls.find((u) => u.trim()) ?? ""} alt={apt.title} className="aspect-[4/3] w-full" />
             <div className="p-5">
               <h3 data-testid={`public-apartment-${i}-title`} className="text-lg font-semibold">
                 {apt.title || "Без названия"}

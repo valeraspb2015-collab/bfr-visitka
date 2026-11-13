@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Apartment } from "../types";
 import { Field } from "./Field";
 import { ApartmentPhoto } from "./ApartmentPhoto";
+import { PhotoListEditor } from "./PhotoListEditor";
 
 interface Props {
   apartment: Apartment;
@@ -18,7 +19,7 @@ export const ApartmentEditor = ({ apartment, index, onChange, onDelete }: Props)
   return (
     <div data-testid={`${t}-editor`} className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
       <div className="mb-4 flex items-center gap-3">
-        <ApartmentPhoto url={apartment.photoUrl} alt={apartment.title} className="h-14 w-14 shrink-0 rounded-xl" />
+        <ApartmentPhoto url={apartment.photoUrls[0] ?? ""} alt={apartment.title} className="h-14 w-14 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="text-xs text-stone-400">Квартира {index + 1}</div>
           <div className="truncate font-semibold text-stone-900">{apartment.title || "Без названия"}</div>
@@ -52,13 +53,13 @@ export const ApartmentEditor = ({ apartment, index, onChange, onDelete }: Props)
           onChange={(v) => set("description", v)}
         />
         <Field
-          label="Фото (URL)"
-          type="url"
-          placeholder="https://…"
-          testId={`${t}-photo-input`}
-          value={apartment.photoUrl}
-          onChange={(v) => set("photoUrl", v)}
+          label="Удобства (через запятую)"
+          placeholder="Wi-Fi, Кухня, Парковка"
+          testId={`${t}-amenities-input`}
+          value={apartment.amenities.join(", ")}
+          onChange={(v) => set("amenities", v.split(/, ?/))}
         />
+        <PhotoListEditor testId={`${t}-photo-input`} photos={apartment.photoUrls} onChange={(p) => set("photoUrls", p)} />
       </div>
     </div>
   );
