@@ -22,11 +22,11 @@ export const SegmentedControl = <T extends string>({ value, options, onChange }:
         data-testid={testId}
         aria-pressed={value === v}
         onClick={() => onChange(v)}
-        className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
           value === v ? "bg-emerald-700 text-white" : "text-stone-600 hover:text-stone-900"
         }`}
       >
-        <Icon className="h-4 w-4" /> {label}
+        <Icon className="hidden h-4 w-4 sm:block" /> {label}
       </button>
     ))}
   </div>

@@ -139,3 +139,8 @@ export const TEMPLATES: TemplateTheme[] = [
 ];
 
 export const getTemplate = (id: TemplateId) => TEMPLATES.find((t) => t.id === id);
+
+export const TEMPLATE_OPTIONS: { id: TemplateId; name: string; hint: string; swatches: string[] }[] = [
+  { id: "base", name: "Базовый", hint: "Исходный светлый с зелёным акцентом", swatches: ["#f7f6f2", "#047857", "#1c1917"] },
+  ...TEMPLATES,
+];

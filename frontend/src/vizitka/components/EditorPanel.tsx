@@ -11,14 +11,15 @@ interface Props {
   card: HostCard;
   onChange: (card: HostCard) => void;
   onReset: () => void;
+  onOpenGallery: () => void;
 }
 
-export const EditorPanel = ({ card, onChange, onReset }: Props) => {
+export const EditorPanel = ({ card, onChange, onReset, onOpenGallery }: Props) => {
   const set = <K extends keyof HostCard>(key: K, value: HostCard[K]) => onChange({ ...card, [key]: value });
 
   return (
     <div data-testid="editor-panel" className="mx-auto max-w-3xl space-y-10">
-      <TemplatePicker value={card.templateId} onChange={(id) => set("templateId", id)} />
+      <TemplatePicker value={card.templateId} onChange={(id) => set("templateId", id)} onOpenGallery={onOpenGallery} />
       <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
         <h2 className="mb-5 font-display text-base font-semibold text-stone-900 md:text-lg">Основное</h2>
         <div className="grid gap-4">

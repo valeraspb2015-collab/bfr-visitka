@@ -1,21 +1,14 @@
 import React from "react";
 import { Monitor, Smartphone } from "lucide-react";
 import { Device, HostCard } from "../types";
-import { PublicPage } from "./PublicPage";
+import { CardPage } from "./CardPage";
 import { SegmentedControl } from "./SegmentedControl";
-import { ThemedPage } from "../templates/ThemedPage";
-import { getTemplate } from "../templates/themes";
 
 interface Props {
   card: HostCard;
   device: Device;
   onDeviceChange: (device: Device) => void;
 }
-
-const CardPage = ({ card, device }: { card: HostCard; device: Device }) => {
-  const theme = getTemplate(card.templateId);
-  return theme ? <ThemedPage card={card} theme={theme} device={device} /> : <PublicPage card={card} device={device} />;
-};
 
 export const PreviewPanel = ({ card, device, onDeviceChange }: Props) => (
   <div data-testid="preview-panel">

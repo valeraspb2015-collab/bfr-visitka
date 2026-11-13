@@ -1,17 +1,23 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { TemplateId } from "../types";
-import { TEMPLATES } from "../templates/themes";
+import { TEMPLATE_OPTIONS as OPTIONS } from "../templates/themes";
 
-const OPTIONS: { id: TemplateId; name: string; hint: string; swatches: string[] }[] = [
-  { id: "base", name: "Базовый", hint: "Исходный светлый с зелёным акцентом", swatches: ["#f7f6f2", "#047857", "#1c1917"] },
-  ...TEMPLATES,
-];
+interface Props {
+  value: TemplateId;
+  onChange: (id: TemplateId) => void;
+  onOpenGallery: () => void;
+}
 
-export const TemplatePicker = ({ value, onChange }: { value: TemplateId; onChange: (id: TemplateId) => void }) => (
+export const TemplatePicker = ({ value, onChange, onOpenGallery }: Props) => (
   <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
     <h2 className="mb-1 font-display text-base font-semibold text-stone-900 md:text-lg">Шаблон дизайна</h2>
-    <p className="mb-5 text-sm text-stone-500">Данные сохраняются при смене шаблона.</p>
+    <p className="mb-5 text-sm text-stone-500">
+      Данные сохраняются при смене шаблона.{" "}
+      <button data-testid="open-gallery-link" onClick={onOpenGallery} className="font-medium text-emerald-700 underline-offset-4 hover:underline">
+        Смотреть все шаблоны с превью
+      </button>
+    </p>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {OPTIONS.map((t) => {
         const active = t.id === value;

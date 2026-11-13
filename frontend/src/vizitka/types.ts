@@ -33,5 +33,5 @@ export interface HostCard {
   isDemo: boolean;
 }
 
-export type ViewMode = "editor" | "preview";
+export type ViewMode = "gallery" | "editor" | "preview";
 export type Device = "phone" | "desktop";
