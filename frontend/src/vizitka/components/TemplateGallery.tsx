@@ -40,7 +40,7 @@ export const TemplateGallery = ({ card, onChoose }: Props) => (
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-stone-500">{t.hint}</p>
+                <p className="mt-1 min-h-10 text-sm text-stone-500">{t.hint}</p>
               </div>
               <button
                 data-testid={`gallery-choose-${t.id}`}

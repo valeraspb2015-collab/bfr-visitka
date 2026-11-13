@@ -20,7 +20,7 @@ export const TemplateThumbnail = ({ card }: { card: HostCard }) => {
   const thumbCard = { ...card, location: { ...card.location, lat: "", lon: "" } };
 
   return (
-    <div ref={box} aria-hidden className="pointer-events-none relative aspect-[4/3] select-none overflow-hidden bg-stone-100">
+    <div ref={box} aria-hidden inert className="pointer-events-none relative aspect-[4/3] select-none overflow-hidden bg-stone-100">
       <div className="absolute left-0 top-0 origin-top-left" style={{ width: RENDER_WIDTH, transform: `scale(${scale})` }}>
         <CardPage card={thumbCard} device="desktop" />
       </div>

@@ -13,3 +13,7 @@
 - Галерея фото (несколько URL), удобства, цена «3 500 ₽ / ночь», адрес + карта OpenStreetMap (по координатам), кнопки Telegram/WhatsApp/Макс/телефон из редактора
 - Миграция старых данных localStorage (photoUrl → photoUrls)
 - Файлы: src/vizitka/templates/*, links.ts, components/TemplatePicker, ContactsLocationEditor, PhotoListEditor
+
+## Итерация 3 (2026-06): Галерея шаблонов
+- Вкладка «Шаблоны»: 6 карточек с живыми миниатюрами на данных хозяина, бейдж «Текущий», кнопка «Выбрать» → редактор с этим шаблоном
+- Файлы: components/TemplateGallery, TemplateThumbnail, CardPage; TEMPLATE_OPTIONS в templates/themes.ts
