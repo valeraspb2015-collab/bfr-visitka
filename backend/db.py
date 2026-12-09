@@ -70,7 +70,21 @@ elif _url.startswith("postgres://"):
 elif _url.startswith("postgresql://") and "+asyncpg" not in _url:
     _url = _url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-engine = create_async_engine(_url, pool_pre_ping=True)
+# Replit и другие хостинги дают строку вида ...?sslmode=require — asyncpg такого
+# параметра не знает. Убираем его из адреса и включаем TLS отдельным флагом.
+_connect_args: dict = {}
+if _url.startswith("postgresql+asyncpg://") and "?" in _url:
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(_url)
+    query = dict(parse_qsl(parts.query))
+    sslmode = (query.pop("sslmode", "") or "").lower()
+    query.pop("channel_binding", None)
+    _url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+    if sslmode and sslmode != "disable":
+        _connect_args["ssl"] = True
+
+engine = create_async_engine(_url, pool_pre_ping=True, connect_args=_connect_args)
 
 
 async def init_db() -> None:
