@@ -8,6 +8,8 @@ export const DEMO_HOST_CARD: HostCard = {
     "Вымышленный хозяин для демонстрации конструктора. Уютные квартиры в тихом центре, чистое бельё и быстрый заезд.",
   city: "Зеленоград-на-Море (вымышленный)",
   isDemo: true,
+  published: false,
+  amenities: ["Бесконтактное заселение"],
   templateId: "base",
   contacts: {
     telegram: "demo_host_example",
@@ -56,3 +58,16 @@ export const createEmptyApartment = (): Apartment => ({
   photoUrls: [],
   amenities: [],
 });
+
+export const EMPTY_HOST_CARD: HostCard = {
+  title: "Моя визитка",
+  description: "",
+  city: "",
+  isDemo: false,
+  published: false,
+  amenities: [],
+  templateId: "base",
+  contacts: { telegram: "", whatsapp: "", max: "", phone: "" },
+  location: { address: "", lat: "", lon: "" },
+  apartments: [],
+};

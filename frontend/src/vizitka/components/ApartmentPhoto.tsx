@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ImageOff } from "lucide-react";
+import { assetUrl } from "../api/client";
 
 export const ApartmentPhoto = ({ url, alt, className = "" }: { url: string; alt: string; className?: string }) => {
   const [failed, setFailed] = useState(false);
@@ -12,5 +13,5 @@ export const ApartmentPhoto = ({ url, alt, className = "" }: { url: string; alt:
       </div>
     );
   }
-  return <img src={url} alt={alt} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+  return <img src={assetUrl(url)} alt={alt} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 };

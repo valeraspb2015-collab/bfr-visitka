@@ -32,6 +32,13 @@ export const EditorPanel = ({ card, onChange, onReset, onOpenGallery }: Props) =
             onChange={(v) => set("description", v)}
           />
           <Field label="Город" testId="card-city-input" value={card.city} onChange={(v) => set("city", v)} />
+          <Field
+            label="Общие удобства для всех квартир (через запятую)"
+            placeholder="Бесконтактное заселение, Wi-Fi"
+            testId="card-amenities-input"
+            value={card.amenities.join(", ")}
+            onChange={(v) => set("amenities", v.split(/, ?/))}
+          />
         </div>
       </section>
 
@@ -71,10 +78,10 @@ export const EditorPanel = ({ card, onChange, onReset, onOpenGallery }: Props) =
 
       <button
         data-testid="reset-demo-button"
-        onClick={() => window.confirm("Вернуть исходные демонстрационные данные?") && onReset()}
+        onClick={() => window.confirm("Заменить содержимое визитки демонстрационными данными?") && onReset()}
         className="inline-flex items-center gap-1.5 text-sm text-stone-500 transition-colors hover:text-stone-800"
       >
-        <RotateCcw className="h-4 w-4" /> Сбросить к демо-данным
+        <RotateCcw className="h-4 w-4" /> Заполнить демо
       </button>
     </div>
   );

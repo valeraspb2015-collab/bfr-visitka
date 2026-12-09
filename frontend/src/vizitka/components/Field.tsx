@@ -5,7 +5,7 @@ interface FieldProps {
   value: string | number;
   onChange: (value: string) => void;
   testId: string;
-  type?: "text" | "number" | "url";
+  type?: "text" | "number" | "url" | "password";
   multiline?: boolean;
   placeholder?: string;
 }

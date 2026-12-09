@@ -23,6 +23,10 @@ export interface HostLocation {
 export type TemplateId = "base" | "classic" | "cozy" | "premium" | "sea" | "minimal";
 
 export interface HostCard {
+  id?: string;
+  slug?: string;
+  published: boolean;
+  amenities: string[];
   title: string;
   description: string;
   city: string;

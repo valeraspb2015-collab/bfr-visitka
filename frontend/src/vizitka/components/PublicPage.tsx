@@ -1,7 +1,7 @@
 import React from "react";
 import { MapPin } from "lucide-react";
 import { Device, HostCard } from "../types";
-import { formatPrice } from "../useHostCard";
+import { formatPrice } from "../format";
 import { ApartmentPhoto } from "./ApartmentPhoto";
 import { DemoBadge } from "./DemoBadge";
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { Apartment, Device } from "../types";
-import { cleanList, formatPrice } from "../useHostCard";
+import { cleanList, formatPrice } from "../format";
 import { Gallery } from "./Gallery";
 import { TemplateTheme } from "./themes";
 
