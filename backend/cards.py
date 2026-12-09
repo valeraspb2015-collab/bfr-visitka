@@ -1,3 +1,4 @@
+import json
 import re
 import uuid
 from datetime import datetime, timezone
@@ -5,10 +6,10 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from pymongo.errors import DuplicateKeyError
+from sqlalchemy.exc import IntegrityError
 
 from auth import current_user
-from db import db
+from db import execute, fetch_all, fetch_one
 
 router = APIRouter(prefix="/api")
 
@@ -83,43 +84,76 @@ def slugify(title: str) -> str:
     return s or "vizitka"
 
 
+def ts() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
 async def unique_slug(title: str, card_id: str) -> str:
     base = slugify(title)
     slug, n = base, 2
-    while await db.cards.find_one({"slug": slug, "id": {"$ne": card_id}}, {"_id": 1}):
+    while await fetch_one("SELECT id FROM cards WHERE slug = :slug AND id <> :id", slug=slug, id=card_id):
         slug, n = f"{base}-{n}", n + 1
     return slug
 
 
+def row_to_card(row: dict) -> dict:
+    data = json.loads(row["data"])
+    data.update(
+        id=row["id"],
+        ownerId=row["owner_id"],
+        slug=row["slug"],
+        published=bool(row["published"]),
+        createdAt=row["created_at"],
+        updatedAt=row["updated_at"],
+    )
+    return data
+
+
 async def owned(card_id: str, user: dict) -> dict:
-    doc = await db.cards.find_one({"id": card_id, "ownerId": user["id"]}, {"_id": 0})
-    if not doc:
+    row = await fetch_one(
+        "SELECT id, owner_id, slug, published, data, created_at, updated_at FROM cards WHERE id = :id AND owner_id = :owner",
+        id=card_id,
+        owner=user["id"],
+    )
+    if not row:
         raise HTTPException(404, "Визитка не найдена")
-    return doc
-
-
-def ts() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return row_to_card(row)
 
 
 @router.post("/cards", response_model=CardOut, status_code=201)
 async def create_card(body: CardIn, user: dict = Depends(current_user)):
     card_id = str(uuid.uuid4())
-    doc = {**body.model_dump(), "id": card_id, "ownerId": user["id"], "createdAt": ts(), "updatedAt": ts()}
+    stamp = ts()
+    payload = body.model_dump()
+    payload["published"] = bool(body.published)
     for _ in range(3):
-        doc["slug"] = await unique_slug(body.title, card_id)
+        slug = await unique_slug(body.title, card_id)
         try:
-            await db.cards.insert_one(dict(doc))
-            return CardOut(**doc)
-        except DuplicateKeyError:
+            await execute(
+                """INSERT INTO cards (id, owner_id, slug, published, data, created_at, updated_at)
+                   VALUES (:id, :owner, :slug, :published, :data, :ts, :ts)""",
+                id=card_id,
+                owner=user["id"],
+                slug=slug,
+                published=int(bool(body.published)),
+                data=json.dumps(payload, ensure_ascii=False),
+                ts=stamp,
+            )
+            return CardOut(**{**payload, "id": card_id, "ownerId": user["id"], "slug": slug,
+                              "createdAt": stamp, "updatedAt": stamp})
+        except IntegrityError:
             continue
     raise HTTPException(409, "Не удалось подобрать адрес визитки")
 
 
 @router.get("/cards/mine", response_model=list[CardOut])
 async def my_cards(user: dict = Depends(current_user)):
-    docs = await db.cards.find({"ownerId": user["id"]}, {"_id": 0}).sort("updatedAt", -1).to_list(200)
-    return [CardOut(**d) for d in docs]
+    rows = await fetch_all(
+        """SELECT id, owner_id, slug, published, data, created_at, updated_at
+           FROM cards WHERE owner_id = :owner ORDER BY updated_at DESC LIMIT 200""",
+        owner=user["id"],
+    )
+    return [CardOut(**row_to_card(r)) for r in rows]
 
 
 @router.get("/cards/{card_id}", response_model=CardOut)
@@ -129,28 +163,45 @@ async def get_card(card_id: str, user: dict = Depends(current_user)):
 
 @router.put("/cards/{card_id}", response_model=CardOut)
 async def update_card(card_id: str, body: CardIn, user: dict = Depends(current_user)):
-    doc = await owned(card_id, user)
-    # Slug follows the title until the card is first published, then stays fixed.
-    slug = doc["slug"] if doc.get("published") else await unique_slug(body.title, card_id)
-    update = {**body.model_dump(), "slug": slug, "updatedAt": ts()}
+    current = await owned(card_id, user)
+    # Адрес следует за названием, пока визитка не опубликована; после публикации не меняется.
+    slug = current["slug"] if current.get("published") else await unique_slug(body.title, card_id)
+    payload = body.model_dump()
+    payload["published"] = bool(body.published)
+    stamp = ts()
     try:
-        await db.cards.update_one({"id": card_id, "ownerId": user["id"]}, {"$set": update})
-    except DuplicateKeyError:
+        await execute(
+            """UPDATE cards SET slug = :slug, published = :published, data = :data, updated_at = :ts
+               WHERE id = :id AND owner_id = :owner""",
+            slug=slug,
+            published=int(bool(body.published)),
+            data=json.dumps(payload, ensure_ascii=False),
+            ts=stamp,
+            id=card_id,
+            owner=user["id"],
+        )
+    except IntegrityError:
         raise HTTPException(409, "Такой адрес визитки уже занят, измените название")
-    return CardOut(**{**doc, **update})
+    return CardOut(**{**payload, "id": card_id, "ownerId": user["id"], "slug": slug,
+                      "createdAt": current["createdAt"], "updatedAt": stamp})
 
 
 @router.delete("/cards/{card_id}")
 async def delete_card(card_id: str, user: dict = Depends(current_user)):
-    res = await db.cards.delete_one({"id": card_id, "ownerId": user["id"]})
-    if not res.deleted_count:
+    deleted = await execute("DELETE FROM cards WHERE id = :id AND owner_id = :owner", id=card_id, owner=user["id"])
+    if not deleted:
         raise HTTPException(404, "Визитка не найдена")
     return {"ok": True}
 
 
 @router.get("/public/{slug}", response_model=PublicCard)
 async def public_card(slug: str):
-    doc = await db.cards.find_one({"slug": slug, "published": True}, {"_id": 0, "ownerId": 0})
-    if not doc:
+    row = await fetch_one(
+        "SELECT id, owner_id, slug, published, data, created_at, updated_at FROM cards WHERE slug = :slug AND published = 1",
+        slug=slug,
+    )
+    if not row:
         raise HTTPException(404, "Визитка не найдена")
-    return PublicCard(**doc)
+    card = row_to_card(row)
+    card.pop("ownerId", None)
+    return PublicCard(**card)

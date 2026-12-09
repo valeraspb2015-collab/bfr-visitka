@@ -1,0 +1,17 @@
+modules = ["python-3.11", "nodejs-20"]
+
+run = "bash start.sh"
+
+[nix]
+channel = "stable-24_05"
+
+[deployment]
+build = ["bash", "build.sh"]
+run = ["bash", "start.sh"]
+
+[[ports]]
+localPort = 8000
+externalPort = 80
+
+[env]
+PORT = "8000"

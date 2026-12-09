@@ -1,87 +1,85 @@
 # Визитки БФР
 
-Многопользовательский сервис страниц-визиток для хозяев квартир. Участник входит по email и паролю (или через Яндекс ID / VK ID), создаёт визитки в редакторе, выбирает один из 6 шаблонов, загружает фото и публикует страницу по адресу `/v/{slug}`.
+Конструктор страниц-визиток для хозяев квартир сообщества БФР. Участник регистрируется,
+собирает визитку по одному из шести шаблонов, публикует её и получает ссылку `/v/<адрес>`,
+которую можно отправить гостю или повесить в квартире QR-кодом.
 
-- **frontend/** — React + TypeScript (CRA + craco, Tailwind). Код визиток — `frontend/src/vizitka/`.
-- **backend/** — FastAPI + MongoDB (motor). Сессии — httpOnly cookie.
+## Что внутри
 
-## Возможности
-
-- Регистрация и вход по email + паролю, выход; блокировка на 15 минут после 5 неудачных попыток.
-- Вход через Яндекс ID и VK ID — включается, когда заданы ключи провайдера.
-- «Мои визитки»: создание (пустой или из демо), редактирование, удаление.
-- Редактор: шаблон, тексты, квартиры (цена, описание, фото, удобства), общие удобства, контакты, адрес и координаты, публикация.
-- После сохранения показывается публичная ссылка и кнопка «Копировать». Кнопка «Заполнить демо» заменяет содержимое визитки демонстрационными данными.
-- Публичная страница `/v/{slug}` — 6 шаблонов, кнопки связи, карта OpenStreetMap. Если визитки нет или она не опубликована — 404.
-
-## API
-
-| Метод | Путь | Доступ |
-|---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | все |
-| GET | `/api/auth/me`, `/api/auth/providers` | все |
-| GET | `/api/auth/yandex/start`, `/api/auth/vk/start` (+ `/callback`) | все |
-| POST | `/api/cards` | участник |
-| GET | `/api/cards/mine` | участник |
-| GET / PUT / DELETE | `/api/cards/{id}` | только владелец |
-| GET | `/api/public/{slug}` | все (только опубликованные) |
-| POST | `/api/uploads` (multipart `file`, JPG/PNG/WEBP/GIF ≤ 8 МБ) | участник |
-| GET | `/api/files/{key}` | все |
-
-Коллекция `cards`: `ownerId, slug, template, title, description, city, address, apartments[{id,title,description,price,photoUrls[],amenities[]}], amenities[], contacts{telegram,whatsapp,max,phone}, coords{lat,lng}, published, isDemo, createdAt, updatedAt`.
-`slug` строится транслитерацией названия и уникален; пока визитка не опубликована, он меняется вслед за названием, после публикации фиксируется.
-
-## Переменные окружения
-
-### backend/.env
-
-| Переменная | Обязательна | Описание |
-|---|---|---|
-| `MONGO_URL` | да | строка подключения MongoDB |
-| `DB_NAME` | да | имя базы данных |
-| `SESSION_SECRET` | да | длинная случайная строка для подписи сессий (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) |
-| `COOKIE_SECURE` | да | `true` при HTTPS, `false` для локального http |
-| `CORS_ORIGINS` | да | адреса фронтенда через запятую (не `*`, т.к. используются cookie) |
-| `PUBLIC_BASE_URL` | да | внешний адрес сайта, например `https://vizitki.example.ru` (для OAuth-редиректов) |
-| `STORAGE_BACKEND` | да | `s3` — любое S3-совместимое хранилище; `emergent` — хранилище Emergent |
-| `S3_BUCKET` | при `s3` | имя бакета |
-| `S3_ACCESS_KEY_ID` | при `s3` | ключ доступа |
-| `S3_SECRET_ACCESS_KEY` | при `s3` | секретный ключ |
-| `S3_ENDPOINT_URL` | при `s3`, не AWS | например `https://storage.yandexcloud.net` |
-| `S3_REGION` | нет | например `ru-central1` |
-| `EMERGENT_LLM_KEY` | при `emergent` | ключ хранилища Emergent |
-| `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | нет | включают вход через Яндекс ID. Redirect URI: `{PUBLIC_BASE_URL}/api/auth/yandex/callback`, права `login:info`, `login:email` |
-| `VK_CLIENT_ID`, `VK_CLIENT_SECRET` | нет | включают вход через VK ID. Доверенный redirect URL: `{PUBLIC_BASE_URL}/api/auth/vk/callback` |
-
-Модуль хранилища — `backend/storage.py`: интерфейс `put / get / delete` по ключу, реализации `S3ObjectStore` (boto3) и `EmergentObjectStore`.
-
-### frontend/.env
-
-| Переменная | Описание |
+| Папка | Что это |
 |---|---|
-| `REACT_APP_BACKEND_URL` | адрес бэкенда без `/api`; пусто — тот же домен |
+| `frontend/` | React 19 + CRA/craco, Tailwind, shadcn/ui. Экраны: вход, мои визитки, редактор, публичная страница |
+| `backend/` | FastAPI: `auth.py` (вход, сессии), `cards.py` (визитки), `uploads.py` (фото), `storage.py` (хранилище), `db.py` (база), `seed.py` (демо-данные) |
+| `backend/tests/` | Регрессионные тесты API: вход, CRUD, изоляция между участниками, публичная страница, загрузка фото |
+
+## Стек
+
+- **Фронтенд:** React 19, TypeScript, craco, Tailwind, shadcn/ui
+- **Бэкенд:** FastAPI, SQLAlchemy (async), bcrypt, сессии в httpOnly cookie
+- **База:** PostgreSQL на Replit; локально — SQLite, ничего ставить не нужно
+- **Фото:** локальный диск по умолчанию; S3-совместимое хранилище — одной переменной
 
 ## Запуск локально
 
 ```bash
-# backend
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # заполните переменные из таблицы выше
-uvicorn server:app --host 0.0.0.0 --port 8001 --reload
-
-# frontend
+# 1. Зависимости фронтенда и сборка
 cd frontend
-npm install            # .npmrc уже содержит legacy-peer-deps=true
-npm start              # dev-сервер на :3000
+npm install
+npm run build           # соберёт frontend/build
+
+# 2. Бэкенд
+cd ../backend
+python -m venv .venv && source .venv/Scripts/activate   # Windows
+pip install -r requirements.txt
+cp .env.example .env    # заполнить SESSION_SECRET
+
+# 3. Старт: FastAPI отдаёт и API, и собранный фронтенд
+python -m uvicorn server:app --host 127.0.0.1 --port 8000
 ```
 
-## Сборка фронтенда
+Открыть http://127.0.0.1:8000. Демо-аккаунты (создаются при `SEED_DEMO=1`):
+`owner1@example.com` и `owner2@example.com`, пароль `Passw0rd!`.
 
-```bash
-npm run build          # обычная сборка
-npm run build:plain    # сборка без оверлея Emergent (DISABLE_EMERGENT_OVERLAY=true)
-```
+Разработка фронтенда отдельно: `npm start` в `frontend/`, запросы уйдут на
+`REACT_APP_BACKEND_URL` (по умолчанию — тот же адрес).
 
-Результат — `frontend/build/`. Раздавайте его любым статическим сервером с fallback на `index.html` (нужно для `/v/{slug}` и `/cards/{id}`), а `/api` проксируйте на бэкенд.
+## Запуск на Replit
+
+1. Импортируйте репозиторий в Replit (Create → Import from GitHub).
+2. В панели **Database** создайте PostgreSQL — Replit добавит `DATABASE_URL`.
+3. В **Secrets** добавьте:
+   - `SESSION_SECRET` — любая длинная случайная строка
+   - `COOKIE_SECURE` — `true` (после подключения HTTPS-домена)
+   - `CORS_ORIGINS` — `*` или адрес сайта
+   - `PUBLIC_BASE_URL` — будущий адрес сайта
+4. Нажмите **Run**: `start.sh` сам соберёт фронтенд (если нужно) и поднимет FastAPI на `$PORT`.
+
+Строку `DATABASE_URL` из Replit при необходимости дополните драйвером:
+`postgresql+asyncpg://...` — код понимает и `postgres://`, и `postgresql://`.
+
+## API
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| POST | `/api/auth/register` | Регистрация по email и паролю |
+| POST | `/api/auth/login` | Вход |
+| POST | `/api/auth/logout` | Выход |
+| GET | `/api/auth/me` | Текущий участник |
+| POST | `/api/cards` | Создать визитку |
+| GET | `/api/cards/mine` | Мои визитки |
+| GET/PUT/DELETE | `/api/cards/{id}` | Читать, править, удалить свою |
+| GET | `/api/public/{slug}` | Публичная визитка |
+| POST | `/api/uploads` | Загрузить фото |
+| GET | `/api/files/{key}` | Отдать фото |
+
+## Переменные окружения
+
+Смотрите `backend/.env.example`. Обязательная одна — `SESSION_SECRET`.
+Без `DATABASE_URL` работает SQLite в `backend/data/bfr.db`.
+
+## Что дальше по плану
+
+- Вход через Яндекс ID и VK ID (заготовки уже есть, нужны ключи приложений)
+- QR-код визитки для печати
+- Подписка: бесплатный уровень и два платных, ограничения по числу объектов
+- Каталог визиток внутри БФР и связка с объектами Гостьника

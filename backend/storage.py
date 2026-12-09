@@ -1,10 +1,20 @@
-"""Object storage with an S3-like interface: put / get / delete by key."""
+"""Хранилище файлов с интерфейсом put / get / delete по ключу.
+
+По умолчанию файлы лежат на диске рядом с приложением (local) — на Replit это
+работает без внешних сервисов. Если задать S3_* и STORAGE_BACKEND=s3, тот же
+код начнёт писать в S3-совместимое хранилище, менять код не нужно.
+"""
 import os
+from pathlib import Path
 from typing import Protocol
 
-import requests
-
 APP_PREFIX = "bfr-vizitka"
+LOCAL_DIR = Path(os.environ.get("UPLOADS_DIR") or (Path(__file__).parent / "uploads_store"))
+
+CONTENT_TYPES = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+    ".webp": "image/webp", ".gif": "image/gif",
+}
 
 
 class ObjectStore(Protocol):
@@ -13,41 +23,27 @@ class ObjectStore(Protocol):
     def delete(self, key: str) -> None: ...
 
 
-class EmergentObjectStore:
-    def __init__(self) -> None:
-        base = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
-        self.url = base.rstrip("/") + "/objstore/api/v1/storage"
-        self.emergent_key = os.environ["EMERGENT_LLM_KEY"]
-        self._key: str | None = None
-
-    def _storage_key(self, force: bool = False) -> str:
-        if self._key and not force:
-            return self._key
-        r = requests.post(f"{self.url}/init", json={"emergent_key": self.emergent_key}, timeout=30)
-        r.raise_for_status()
-        self._key = r.json()["storage_key"]
-        return self._key
-
-    def _request(self, method: str, key: str, headers: dict | None = None, **kw) -> requests.Response:
-        # A 404 may mean an expired storage key: re-init once and retry.
-        for force in (False, True):
-            h = {"X-Storage-Key": self._storage_key(force), **(headers or {})}
-            r = requests.request(method, f"{self.url}/objects/{key}", headers=h, timeout=120, **kw)
-            if r.status_code != 404 or force:
-                r.raise_for_status()
-                return r
-        raise RuntimeError("unreachable")
+class LocalObjectStore:
+    """Файлы на диске: переживает перезапуск, не требует ключей."""
 
     def put(self, key: str, data: bytes, content_type: str) -> str:
-        return self._request("PUT", key, data=data, headers={"Content-Type": content_type}).json()["path"]
+        path = LOCAL_DIR / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return key
 
     def get(self, key: str) -> tuple[bytes, str]:
-        r = self._request("GET", key)
-        return r.content, r.headers.get("Content-Type", "application/octet-stream")
+        path = (LOCAL_DIR / key).resolve()
+        if LOCAL_DIR.resolve() not in path.parents:
+            raise FileNotFoundError(key)
+        if not path.is_file():
+            raise FileNotFoundError(key)
+        return path.read_bytes(), CONTENT_TYPES.get(path.suffix.lower(), "application/octet-stream")
 
     def delete(self, key: str) -> None:
-        # Emergent storage has no delete API; files are soft-deleted in the DB.
-        return None
+        path = LOCAL_DIR / key
+        if path.is_file():
+            path.unlink()
 
 
 class S3ObjectStore:
@@ -81,5 +77,6 @@ _store: ObjectStore | None = None
 def get_store() -> ObjectStore:
     global _store
     if _store is None:
-        _store = S3ObjectStore() if os.environ["STORAGE_BACKEND"] == "s3" else EmergentObjectStore()
+        backend = (os.environ.get("STORAGE_BACKEND") or "local").strip().lower()
+        _store = S3ObjectStore() if backend == "s3" else LocalObjectStore()
     return _store

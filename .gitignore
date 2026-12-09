@@ -90,3 +90,13 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# локальные данные и загрузки
+backend/data/
+backend/uploads/
+backend/uploads_store/
+backend/.venv/
+backend/.env
+__pycache__/
+.pytest_cache/
+*.log
