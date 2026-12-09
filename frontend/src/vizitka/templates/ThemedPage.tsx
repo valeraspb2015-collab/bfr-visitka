@@ -6,6 +6,7 @@ import { TemplateTheme } from "./themes";
 import { ThemedApartmentCard } from "./ThemedApartmentCard";
 import { ContactButtons } from "./ContactButtons";
 import { LocationSection } from "./LocationSection";
+import { cleanList } from "../format";
 
 interface Props {
   card: HostCard;
@@ -44,6 +45,19 @@ export const ThemedPage = ({ card, theme, device }: Props) => {
             </div>
           )}
         </header>
+
+        {cleanList(card.amenities).length > 0 && (
+          <section data-testid="themed-card-amenities" className="mb-12 max-w-2xl">
+            <h2 className={`mb-4 ${c.sectionTitle}`}>Удобства</h2>
+            <ul className="flex flex-wrap gap-1.5">
+              {cleanList(card.amenities).map((a, i) => (
+                <li key={`${a}-${i}`} className={`px-3 py-1.5 text-sm ${c.chip}`}>
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <h2 className={`mb-5 ${c.sectionTitle}`}>Квартиры</h2>
         <div className={`grid ${stack ? "gap-12" : "gap-6"} ${phone || stack ? "grid-cols-1" : "grid-cols-2"}`}>

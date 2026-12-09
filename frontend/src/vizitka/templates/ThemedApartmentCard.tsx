@@ -39,9 +39,11 @@ export const ThemedApartmentCard = ({ apartment, index, theme, device }: Props) 
             ))}
           </ul>
         )}
-        <p data-testid={`${t}-price`} className={`mt-5 text-lg font-semibold ${c.accent}`}>
-          {formatPrice(apartment.pricePerNight)} <span className={`text-sm font-normal ${c.muted}`}>/ ночь</span>
-        </p>
+        {apartment.pricePerNight > 0 && (
+          <p data-testid={`${t}-price`} className={`mt-5 text-lg font-semibold ${c.accent}`}>
+            {formatPrice(apartment.pricePerNight)} <span className={`text-sm font-normal ${c.muted}`}>/ ночь</span>
+          </p>
+        )}
       </div>
     </article>
   );
