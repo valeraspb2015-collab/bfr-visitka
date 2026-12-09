@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api")
 
 ALLOWED = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
 MAX_BYTES = 8 * 1024 * 1024
+MAGIC = {"jpg": [b"\xff\xd8\xff"], "png": [b"\x89PNG\r\n\x1a\n"], "webp": [b"RIFF"], "gif": [b"GIF87a", b"GIF89a"]}
 
 
 @router.post("/uploads")
@@ -23,6 +24,8 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(current_user
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Файл больше 8 МБ")
+    if not any(data.startswith(m) for m in MAGIC[ext]) or (ext == "webp" and data[8:12] != b"WEBP"):
+        raise HTTPException(415, "Файл не похож на изображение")
     key = f"{APP_PREFIX}/uploads/{user['id']}/{uuid.uuid4()}.{ext}"
     stored = await run_in_threadpool(get_store().put, key, data, file.content_type)
     await db.files.insert_one({
@@ -42,4 +45,4 @@ async def download(key: str):
     if not rec:
         raise HTTPException(404, "Файл не найден")
     data, _ = await run_in_threadpool(get_store().get, key)
-    return Response(data, media_type=rec["contentType"], headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return Response(data, media_type=rec["contentType"], headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"})

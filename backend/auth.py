@@ -113,6 +113,8 @@ async def login(body: Credentials, response: Response):
     locked = att.get("lockedUntil")
     if locked and locked.replace(tzinfo=timezone.utc) > now():
         raise HTTPException(429, "Слишком много попыток. Попробуйте через 15 минут")
+    if locked:
+        att = {}
     user = await db.users.find_one({"provider": "password", "email": email}, {"_id": 0})
     if not user or not bcrypt.checkpw(body.password.encode(), user["passwordHash"].encode()):
         fails = att.get("fails", 0) + 1

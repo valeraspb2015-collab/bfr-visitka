@@ -55,7 +55,7 @@ export const SaveBar = ({ card, dirty, saving, error, savedAt, onSave, onToggleP
         </button>
       </div>
       {error && <p data-testid="save-error" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {savedAt && link && !dirty && (
+      {link && !dirty && (
         <div data-testid="public-link-panel" className="mt-4 rounded-xl bg-emerald-50/70 p-3">
           <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-emerald-800">
             <Check className="h-3.5 w-3.5" /> {card.published ? "Визитка доступна по ссылке" : "Ссылка заработает после публикации"}

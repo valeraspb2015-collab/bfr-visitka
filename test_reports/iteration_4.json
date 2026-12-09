@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the multi-user Визитки БФР service across backend and frontend. Backend: 15/15 pytest checks pass. They cover register/login/me/logout, the HttpOnly+Secure bfr_session cookie, 401 on a wrong password, 429 after 5 failed logins, 409 on a duplicate email, cards CRUD, slug transliteration with the -2 suffix, owner isolation (404 for another user), /cards/mine, public 404/200 with no ownerId, 422 for javascript: URLs and a bad template, uploads (png OK, 401 without auth, 415 for text) and serving files through /api/files. OAuth providers report false and /api/auth/yandex/start returns 404. Frontend: every requested flow passed in Playwright: login screen with disabled Yandex/VK buttons, register lands on Мои визитки, create from demo, edit and save apartment-0, public link panel and copy toast, edits persist after reload, publish plus the premium template shown on /v/{slug}, unpublished or unknown slug shows not-found-page, photo upload through the hidden input (image loads on the public page), «Заполнить демо» with confirm, logout, and the protected route redirecting to /login. CI=false yarn build succeeds and the dev server compiled successfully, so the @emergentbase/overlay build failure is gone.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/uploads", "issue": "File type comes only from the client's Content-Type. An HTML file sent as image/png was accepted and stored. No magic-byte check, and GET /api/files has no X-Content-Type-Options: nosniff header."},
+      {"endpoint": "POST /api/auth/login", "issue": "The fails counter is never reset when the lock expires. After the 15-minute lock ends, one more wrong password locks the account again (fails=6 >= 5)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Editor", "issues": ["Uploaded photos appear only as URL text inputs in the editor, with no thumbnail. You see the image only in the preview or on the public page.", "public-link-panel shows only after a save in the current session. Opening an existing published card shows no link until the next save (the Save button is disabled when nothing changed).", "«Заполнить демо» also resets the chosen template to the demo's template (base)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_vizitka_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional: check upload magic bytes (or use imghdr/Pillow) and add an X-Content-Type-Options: nosniff header on /api/files.",
+    "Optional: reset login_attempts.fails when the lock expires.",
+    "Optional: show the public link on load for a card that is already saved or published, and show thumbnails for uploaded photos in the editor."
+  ],
+  "critical_code_review_comments": [
+    "uploads.py trusts the client's content_type.",
+    "auth.py lockout counter is not reset after the lock expires.",
+    "storage.py has a hardcoded fallback URL for the integrations proxy (acceptable).",
+    "Slug follows the title until the first publish. The link shown before publishing can change, which matches the hint text in the UI."
+  ],
+  "updated_files": ["/app/backend/tests/test_vizitka_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Registered test_*@example.com users. Deleted all cards they created. Uploaded files (test png and the spoof html-as-png) stay in object storage because there is no delete API. The seed account owner1 was not modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_vizitka_api.py. Editor apartment fields use the testids apartment-{i}-title-input, -price-input and -photo-input-file. The public themed page uses themed-apartment-{i}-title/-price/-gallery-next/-counter. In Playwright scripts, import asyncio before using the dialog handler."
+}
